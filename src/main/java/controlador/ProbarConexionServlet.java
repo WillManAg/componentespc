@@ -5,11 +5,11 @@
 package controlador;
 
 import java.io.IOException;
-import javax.servlet.ServletException;
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import utilidades.HibernateUtil;
@@ -38,7 +38,7 @@ public class ProbarConexionServlet extends HttpServlet {
             request.setAttribute("pedidos", contar(session, "Pedido"));
             request.setAttribute("lineas", contar(session, "LineaPedido"));
 
-            // Una consulta HQL que comprueba la relacion Producto-Categoria.
+            // consulta para comprobar la relacion Producto-Categoria.
             Long relacionados = session.createSelectionQuery(
                     "select count(p) from Producto p join p.categoria", Long.class)
                     .getSingleResult();
@@ -65,7 +65,7 @@ public class ProbarConexionServlet extends HttpServlet {
     }
 
     private long contar(Session session, String entidad) {
-        // Los nombres se proporcionan desde el propio codigo, no desde el usuario.
+        // Los nombres se proporcionan desde el codigo, no desde el usuario.
         return session.createSelectionQuery(
                 "select count(e) from " + entidad + " e", Long.class)
                 .getSingleResult();

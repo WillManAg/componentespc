@@ -23,7 +23,7 @@ public class UsuarioDAO {
     public Usuario buscarPorCorreo(String correo) {
 
         try (Session session = HibernateUtil
-                .getSessionFactory().openSession()) {
+                .getSessionFactory().openSession()) { 
 
             return session.createQuery(
                     "FROM Usuario WHERE correo = :correo",

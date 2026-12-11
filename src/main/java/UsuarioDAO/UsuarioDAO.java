@@ -2,6 +2,7 @@ package UsuarioDAO;
 
 import modelo.Usuario;
 import utilidades.HibernateUtil;
+import utilidades.PasswordUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
@@ -23,7 +24,7 @@ public class UsuarioDAO {
     public Usuario buscarPorCorreo(String correo) {
 
         try (Session session = HibernateUtil
-                .getSessionFactory().openSession()) { 
+                .getSessionFactory().openSession()) {
 
             return session.createQuery(
                     "FROM Usuario WHERE correo = :correo",
@@ -33,7 +34,18 @@ public class UsuarioDAO {
         }
     }
 
+    /**
+     * Guarda un usuario. El atributo password debe llegar en texto plano;
+     * se protege (hash) antes de persistir, de modo que nunca se almacena
+     * la contraseña original.
+     */
     public void guardar(Usuario usuario) {
+
+        String passwordPlano = usuario.getPassword();
+
+        if (passwordPlano == null || passwordPlano.isBlank()) {
+            throw new IllegalArgumentException("La contraseña es obligatoria");
+        }
 
         Transaction transaction = null;
 
@@ -41,6 +53,8 @@ public class UsuarioDAO {
                 .getSessionFactory().openSession()) {
 
             transaction = session.beginTransaction();
+
+            usuario.setPassword(PasswordUtil.cifrar(passwordPlano));
 
             session.persist(usuario);
 
@@ -52,7 +66,35 @@ public class UsuarioDAO {
                 transaction.rollback();
             }
 
+            // Si falla, se restaura el valor original para no dejar un hash en el objeto
+            usuario.setPassword(passwordPlano);
+
             throw e;
         }
+    }
+
+    /**
+     * Comprueba las credenciales durante el inicio de sesión.
+     *
+     * @return el Usuario si el nombre de usuario existe y la contraseña es
+     *         correcta; null en caso contrario (sin distinguir cuál falló).
+     */
+    public Usuario autenticar(String nomUsuario, String passwordPlano) {
+
+        if (nomUsuario == null || passwordPlano == null) {
+            return null;
+        }
+
+        Usuario usuario = buscarPorUsuario(nomUsuario);
+
+        if (usuario == null) {
+            return null;
+        }
+
+        if (PasswordUtil.verificar(passwordPlano, usuario.getPassword())) {
+            return usuario;
+        }
+
+        return null;
     }
 }

@@ -31,7 +31,10 @@ public class Usuario {
 
     @Column(name = "apellidos", nullable = false, length = 120)
     private String apellidos;
-
+    
+    @Column(name = "password", nullable = false, length = 255)
+    private String password;
+    
     @Column(name = "dir_usuario", nullable = false, length = 255)
     private String dirUsuario;
 
@@ -110,5 +113,11 @@ public class Usuario {
     public List<Pedido> getPedidos() {
         return pedidos;
     }
+    public String getPassword() {
+    return password;
+}
 
+    public void setPassword(String password) {
+    this.password = password;
+}
 }

@@ -15,6 +15,9 @@ import utilidades.HibernateUtil;
 import modelo.Categoria;
 import org.hibernate.Transaction;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
+import java.util.Locale;
+import org.hibernate.query.SelectionQuery;
 
 public class ProductoDAO {
 
@@ -177,6 +180,73 @@ public class ProductoDAO {
                     .getSingleResultOrNull();
         }
 
+    }
+
+    // Busqueda de productos por filtro y posibles combinaciones.
+    public List<Producto> buscar(String nombre, Long idCategoria,
+            BigDecimal precioMin, BigDecimal precioMax, Boolean conStock) {
+
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+
+            StringBuilder hql = new StringBuilder(
+                    "FROM Producto p JOIN FETCH p.categoria WHERE 1=1");
+
+            // Añade los filtros seleccionados
+            if (nombre != null && !nombre.isBlank()) {
+                hql.append(" AND LOWER(p.nombre) LIKE :nombre ESCAPE '!'");
+            }
+
+            if (idCategoria != null) {
+                hql.append(" AND p.categoria.idCategoria = :idCategoria");
+            }
+
+            if (precioMin != null) {
+                hql.append(" AND p.precio >= :precioMin");
+            }
+
+            if (precioMax != null) {
+                hql.append(" AND p.precio <= :precioMax");
+            }
+
+            if (conStock != null) {
+                if (conStock) {
+                    hql.append(" AND p.stock > 0");
+                } else {
+                    hql.append(" AND p.stock = 0");
+                }
+            }
+
+            hql.append(" ORDER BY p.nombre ASC");
+
+            // Crear la consulta con los filtros que corresponden
+            SelectionQuery<Producto> consulta
+                    = session.createSelectionQuery(hql.toString(), Producto.class);
+
+            // Asigna los valores mediante parámetros
+            if (nombre != null && !nombre.isBlank()) {
+
+                String texto = nombre.strip().toLowerCase(Locale.ROOT)
+                        .replace("!", "!!")
+                        .replace("%", "!%")
+                        .replace("_", "!_");
+
+                consulta.setParameter("nombre", "%" + texto + "%");
+            }
+
+            if (idCategoria != null) {
+                consulta.setParameter("idCategoria", idCategoria);
+            }
+
+            if (precioMin != null) {
+                consulta.setParameter("precioMin", precioMin);
+            }
+
+            if (precioMax != null) {
+                consulta.setParameter("precioMax", precioMax);
+            }
+
+            return consulta.getResultList();
+        }
     }
 
 }

@@ -7,6 +7,8 @@ import org.hibernate.Session;
 import org.hibernate.Transaction;
 
 public class UsuarioDAO {
+    
+      private static final String HASH_FALSO = PasswordUtil.cifrar("contraseña-falsa-para-igualar-tiempos");
 
     public Usuario buscarPorUsuario(String nomUsuario) {
 
@@ -87,7 +89,8 @@ public class UsuarioDAO {
 
         Usuario usuario = buscarPorUsuario(nomUsuario);
 
-        if (usuario == null) {
+         if (usuario == null) {
+            PasswordUtil.verificar(passwordPlano, HASH_FALSO);
             return null;
         }
 

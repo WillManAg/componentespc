@@ -13,30 +13,47 @@ public class Carrito implements Serializable {
     private final Map<Long, ItemCarrito> items = new LinkedHashMap<>();
 
     public void agregarProducto(Producto producto, int cantidad) {
-        if (producto != null && cantidad > 0) {
-            Long idProducto = producto.getIdProducto();
-            if (items.containsKey(idProducto)) {
-                ItemCarrito itemExistente = items.get(idProducto);
-                itemExistente.setCantidad(itemExistente.getCantidad() + cantidad);
-            } else {
-                ItemCarrito nuevoItem = new ItemCarrito(producto, cantidad);
-                items.put(idProducto, nuevoItem);
-            }
+        if (producto == null || producto.getIdProducto() == null || cantidad <= 0) {
+            return;
+        }
+        Long idProducto = producto.getIdProducto();
+        if (items.containsKey(idProducto)) {
+            ItemCarrito itemExistente = items.get(idProducto);
+            itemExistente.setProducto(producto);
+            itemExistente.setCantidad(itemExistente.getCantidad() + cantidad);
+        } else {
+            items.put(idProducto, new ItemCarrito(producto, cantidad));
         }
     }
 
     public void actualizarCantidad(Long idProducto, int nuevaCantidad) {
+        if (idProducto == null) {
+            return;
+        }
         if (nuevaCantidad <= 0) {
             eliminarProducto(idProducto);
-        } else {
-            ItemCarrito item = items.get(idProducto);
-            if (item != null) {
-                item.setCantidad(nuevaCantidad);
-            }
+            return;
+        }
+        ItemCarrito item = items.get(idProducto);
+        if (item != null) {
+            item.setCantidad(nuevaCantidad);
+        }
+    }
+
+    public void actualizarProducto(Producto producto) {
+        if (producto == null || producto.getIdProducto() == null) {
+            return;
+        }
+        ItemCarrito item = items.get(producto.getIdProducto());
+        if (item != null) {
+            item.setProducto(producto);
         }
     }
 
     public void eliminarProducto(Long idProducto) {
+        if (idProducto == null) {
+            return;
+        }
         items.remove(idProducto);
     }
 

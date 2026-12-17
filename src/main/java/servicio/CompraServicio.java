@@ -14,6 +14,9 @@ import utilidades.HibernateUtil;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 public class CompraServicio {
 
@@ -27,6 +30,16 @@ public class CompraServicio {
         if (carrito == null || carrito.estaVacio()) {
             throw new IllegalArgumentException("El carrito está vacío.");
         }
+
+        // Copiamos y ordenamos por idProducto antes de abrir la transacción para evitar deadlocks
+        List<ItemCarrito> itemsOrdenados = new ArrayList<>();
+        for (ItemCarrito item : carrito.getItems()) {
+            if (item == null || item.getProducto() == null || item.getProducto().getIdProducto() == null) {
+                throw new IllegalArgumentException("El carrito contiene un producto no válido.");
+            }
+            itemsOrdenados.add(item);
+        }
+        itemsOrdenados.sort(Comparator.comparing(item -> item.getProducto().getIdProducto()));
 
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             Transaction tx = session.beginTransaction();
@@ -44,7 +57,7 @@ public class CompraServicio {
 
                 BigDecimal totalCalculado = BigDecimal.ZERO;
 
-                for (ItemCarrito item : carrito.getItems()) {
+                for (ItemCarrito item : itemsOrdenados) {
                     Long idProducto = item.getProducto().getIdProducto();
                     int cantidadSolicitada = item.getCantidad();
 
@@ -58,17 +71,24 @@ public class CompraServicio {
                         throw new IllegalStateException("Uno de los productos del carrito ya no está disponible.");
                     }
 
-                    if (productoBD.getStock() < cantidadSolicitada) {
+                    Integer stockDisponible = productoBD.getStock();
+                    if (stockDisponible == null || stockDisponible < cantidadSolicitada) {
                         throw new IllegalStateException(
                                 "Stock insuficiente para '" + productoBD.getNombre()
-                                        + "'. Disponibles: " + productoBD.getStock() + " unidades.");
+                                        + "'. Disponibles: " + (stockDisponible != null ? stockDisponible : 0)
+                                        + " unidades.");
+                    }
+
+                    BigDecimal precioUnitario = productoBD.getPrecio();
+                    if (precioUnitario == null || precioUnitario.compareTo(BigDecimal.ZERO) < 0) {
+                        throw new IllegalStateException(
+                                "Precio no válido para '" + productoBD.getNombre() + "'.");
                     }
 
                     // Descontar existencias en la misma transacción
-                    productoBD.setStock(productoBD.getStock() - cantidadSolicitada);
+                    productoBD.setStock(stockDisponible - cantidadSolicitada);
 
                     // Calcular importes en el servidor usando el precio actual de BD
-                    BigDecimal precioUnitario = productoBD.getPrecio();
                     BigDecimal subtotalLinea = precioUnitario.multiply(BigDecimal.valueOf(cantidadSolicitada));
                     totalCalculado = totalCalculado.add(subtotalLinea);
 
@@ -83,7 +103,6 @@ public class CompraServicio {
                 }
 
                 pedido.setTotal(totalCalculado);
-
                 pedidoDAO.guardar(session, pedido);
 
                 tx.commit();

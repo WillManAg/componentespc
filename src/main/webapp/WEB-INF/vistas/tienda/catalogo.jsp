@@ -21,6 +21,41 @@
         <h1>ComponentesPC</h1>
         <h2>Catálogo de productos</h2>
 
+        <c:choose>
+            <c:when test="${empty sessionScope.usuarioSesion}">
+                <a href="${pageContext.request.contextPath}/login">
+                    Iniciar sesión
+                </a>
+                |
+                <a href="${pageContext.request.contextPath}/registro">
+                    Registrarse
+                </a>
+            </c:when>
+
+            <c:otherwise>
+                Bienvenido,
+                <c:out value="${sessionScope.usuarioSesion.nombre}"/>
+
+                <c:if test="${sessionScope.usuarioSesion.rol eq 'CLIENTE'}">
+                    <a href="${pageContext.request.contextPath}/carrito">
+                        Mi carrito
+                    </a>
+                </c:if>
+
+                <form action="${pageContext.request.contextPath}/logout"
+                      method="post">
+                    <input type="hidden" name="csrfToken"
+                           value="<c:out value='${sessionScope.csrfToken}'/>">
+                    <button type="submit">Cerrar sesión</button>
+                </form>
+            </c:otherwise>
+        </c:choose>
+
+        <c:if test="${not empty sessionScope.mensajeExito}">
+            <p><c:out value="${sessionScope.mensajeExito}"/></p>
+            <c:remove var="mensajeExito" scope="session"/>
+        </c:if>
+
         <c:if test="${not empty sessionScope.usuarioSesion
                       and sessionScope.usuarioSesion.admin}">
 

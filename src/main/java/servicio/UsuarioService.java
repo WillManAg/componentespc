@@ -89,11 +89,10 @@ public class UsuarioService {
         usuario.setApellidos(apellidos);
         usuario.setDirUsuario(direccion);
         usuario.setTelefono(telefono.isEmpty() ? null : telefono);
-        usuario.setPassword(password);          // texto plano: el DAO lo cifra
         usuario.setRol(SesionUtil.ROL_CLIENTE);
 
         try {
-            dao.guardar(usuario);
+             dao.guardar(usuario, password);
         } catch (ConstraintViolationException e) {
             Map<String, String> duplicado = new LinkedHashMap<>();
             duplicado.put("nomUsuario", "El usuario o el correo ya están registrados.");

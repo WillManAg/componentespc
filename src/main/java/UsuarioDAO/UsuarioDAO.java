@@ -2,13 +2,17 @@ package UsuarioDAO;
 
 import modelo.Usuario;
 import utilidades.HibernateUtil;
+import utilidades.PasswordFileUtil;
 import utilidades.PasswordUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
 public class UsuarioDAO {
-    
-      private static final String HASH_FALSO = PasswordUtil.cifrar("contraseña-falsa-para-igualar-tiempos");
+
+    // Hash de una contraseña inventada. Se usa cuando el usuario no existe para
+    // que la respuesta tarde lo mismo que con un usuario real (si no, midiendo
+    // el tiempo se podría averiguar qué nombres de usuario están registrados).
+    private static final String HASH_FALSO = PasswordUtil.cifrar("contraseña-falsa-para-igualar-tiempos");
 
     public Usuario buscarPorUsuario(String nomUsuario) {
 
@@ -37,40 +41,46 @@ public class UsuarioDAO {
     }
 
     /**
-     * Guarda un usuario. El atributo password debe llegar en texto plano;
-     * se protege (hash) antes de persistir, de modo que nunca se almacena
-     * la contraseña original.
+     * Guarda el usuario en la base de datos y su hash en el fichero externo.
+     * La contraseña llega en texto plano como parámetro; nunca se guarda
+     * en la base de datos ni en la entidad.
+     *
+     * Si algo falla, se deshace la transacción y se borra el hash del fichero,
+     * para no dejar el usuario a medias.
      */
-    public void guardar(Usuario usuario) {
-
-        String passwordPlano = usuario.getPassword();
+    public void guardar(Usuario usuario, String passwordPlano) {
 
         if (passwordPlano == null || passwordPlano.isBlank()) {
             throw new IllegalArgumentException("La contraseña es obligatoria");
         }
 
         Transaction transaction = null;
+        Long idConHash = null;
 
         try (Session session = HibernateUtil
                 .getSessionFactory().openSession()) {
 
             transaction = session.beginTransaction();
 
-            usuario.setPassword(PasswordUtil.cifrar(passwordPlano));
+            session.persist(usuario);   // IDENTITY: el INSERT se hace ya y el id queda disponible
 
-            session.persist(usuario);
+            PasswordFileUtil.guardar(usuario.getIdUsuario(), PasswordUtil.cifrar(passwordPlano));
+            idConHash = usuario.getIdUsuario();
 
             transaction.commit();
 
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
 
             if (transaction != null && transaction.isActive()) {
                 transaction.rollback();
             }
-
-            // Si falla, se restaura el valor original para no dejar un hash en el objeto
-            usuario.setPassword(passwordPlano);
-
+            if (idConHash != null) {
+                try {
+                    PasswordFileUtil.eliminar(idConHash);
+                } catch (RuntimeException ignorada) {
+                    // Si tampoco se puede limpiar, el id no se reutilizará (AUTO_INCREMENT)
+                }
+            }
             throw e;
         }
     }
@@ -78,8 +88,8 @@ public class UsuarioDAO {
     /**
      * Comprueba las credenciales durante el inicio de sesión.
      *
-     * @return el Usuario si el nombre de usuario existe y la contraseña es
-     *         correcta; null en caso contrario (sin distinguir cuál falló).
+     * @return el Usuario si existe y la contraseña es correcta; null en caso
+     *         contrario (sin distinguir cuál falló).
      */
     public Usuario autenticar(String nomUsuario, String passwordPlano) {
 
@@ -88,16 +98,13 @@ public class UsuarioDAO {
         }
 
         Usuario usuario = buscarPorUsuario(nomUsuario);
+        String hash = (usuario == null) ? null : PasswordFileUtil.obtener(usuario.getIdUsuario());
 
-         if (usuario == null) {
+        if (hash == null) {
             PasswordUtil.verificar(passwordPlano, HASH_FALSO);
             return null;
         }
 
-        if (PasswordUtil.verificar(passwordPlano, usuario.getPassword())) {
-            return usuario;
-        }
-
-        return null;
+        return PasswordUtil.verificar(passwordPlano, hash) ? usuario : null;
     }
 }

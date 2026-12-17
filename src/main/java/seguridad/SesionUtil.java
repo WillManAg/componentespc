@@ -1,9 +1,9 @@
 package seguridad;
 
 import java.io.IOException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import modelo.Usuario;
 
 public final class SesionUtil {
@@ -43,11 +43,15 @@ public final class SesionUtil {
         String destino = (String) sesion.getAttribute(ATRIBUTO_DESTINO);
         sesion.removeAttribute(ATRIBUTO_DESTINO);
 
-        sesion.setAttribute(ATRIBUTO_USUARIO, new UsuarioSesion(
+      sesion.setAttribute(ATRIBUTO_USUARIO, new UsuarioSesion(
                 usuario.getIdUsuario(),
                 usuario.getNomUsuario(),
                 usuario.getNombre(),
                 usuario.getRol()));
+
+        sesion.setAttribute("idUsuario", usuario.getIdUsuario());
+        sesion.setAttribute("rol", usuario.getRol());
+        sesion.setAttribute("csrf.Token", java.util.UUID.randomUUID().toString());
 
         return esRutaInternaSegura(destino) ? destino : null;
     }
@@ -59,7 +63,7 @@ public final class SesionUtil {
         }
     }
 
-    /** Para los filtros: recuerda la página pedida (solo GET) y manda a /login. */
+   
     public static void redirigirALogin(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
 
@@ -73,7 +77,7 @@ public final class SesionUtil {
         response.sendRedirect(request.getContextPath() + "/login");
     }
 
-    /** Solo rutas internas ("/algo"), nunca URLs externas (open redirect). */
+    /** Solo rutas internas ("/algo") */
     private static boolean esRutaInternaSegura(String ruta) {
         return ruta != null
                 && ruta.startsWith("/")

@@ -1,7 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package modelo;
 
 import jakarta.persistence.*;
@@ -32,8 +29,6 @@ public class Usuario {
     @Column(name = "apellidos", nullable = false, length = 120)
     private String apellidos;
     
-    @Column(name = "password", nullable = false, length = 255)
-    private String password;
     
     @Column(name = "dir_usuario", nullable = false, length = 255)
     private String dirUsuario;
@@ -113,11 +108,5 @@ public class Usuario {
     public List<Pedido> getPedidos() {
         return pedidos;
     }
-    public String getPassword() {
-    return password;
-}
-
-    public void setPassword(String password) {
-    this.password = password;
-}
+    
 }

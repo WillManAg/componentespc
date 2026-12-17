@@ -21,6 +21,17 @@
         <h1>ComponentesPC</h1>
         <h2>Catálogo de productos</h2>
 
+        <c:if test="${not empty sessionScope.usuarioSesion
+                      and sessionScope.usuarioSesion.admin}">
+
+              <p>
+                  <a href="${pageContext.request.contextPath}/admin/productos">
+                      Administrar productos
+                  </a>
+              </p>
+
+        </c:if>
+
         <form action="${pageContext.request.contextPath}/catalogo" method="get">
 
             <label>Buscar producto:</label>
